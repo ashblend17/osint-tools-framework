@@ -17,6 +17,9 @@ def normalize_score(value, old_min, old_max):
     try:
         if value is None:
             return 0.5
+        # guard against invalid range
+        if old_max == old_min:
+            return 0.5
         norm = (float(value) - old_min) / (old_max - old_min)
         return round(max(0, min(1, norm)), 3)
     except Exception:
@@ -43,19 +46,39 @@ def normalize_osint_results(osint_data: dict) -> dict:
     total_weighted_score = 0
     total_weight = 0
 
-    # Detect anomalies based on score deviation
-    raw_scores = [src.get("score", 0.5) for src in osint_data.values()]
-    anomaly_factor = np.std(raw_scores) if len(raw_scores) > 1 else 0.0
+    # Detect anomalies based on score deviation.
+    # Normalize per-source scores to 0-1 first so stddev is meaningful when
+    # sources use different scales (e.g. 0-1 floats vs 0-100 ints).
+    normalized_vals = []
+    for src in osint_data.values():
+        raw = src.get("score", 0.5) if isinstance(src, dict) else src
+        try:
+            raw = 0.5 if raw is None else raw
+            val = normalize_score(raw, 0, 100) if float(raw) > 1 else float(raw)
+        except Exception:
+            val = 0.5
+        normalized_vals.append(val)
+
+    anomaly_factor = np.std(normalized_vals) if len(normalized_vals) > 1 else 0.0
     anomaly_factor = min(anomaly_factor, 0.4)
 
     for source, data in osint_data.items():
+        # data expected to be a dict with keys 'score' and optional 'confidence'
         raw_score = data.get("score", 0.5)
-        confidence = data.get("confidence", SOURCE_BASE_CONFIDENCE.get(source, 0.7))
-        norm_score = normalize_score(raw_score, 0, 100) if raw_score > 1 else raw_score
-        base_conf = SOURCE_BASE_CONFIDENCE.get(source, SOURCE_BASE_CONFIDENCE["default"])
+        provided_conf = data.get("confidence", 1.0)
 
-        # Adjust confidence dynamically
-        adjusted_conf = recalc_confidence(base_conf, consistency_factor=1 - anomaly_factor)
+        # normalize raw score to 0-1 when necessary
+        try:
+            norm_score = normalize_score(raw_score, 0, 100) if float(raw_score) > 1 else float(raw_score)
+        except Exception:
+            norm_score = 0.5
+
+        # combine base reliability with provided per-source confidence
+        base_conf = SOURCE_BASE_CONFIDENCE.get(source, SOURCE_BASE_CONFIDENCE["default"])
+        combined_base = base_conf * float(provided_conf)
+
+        # Adjust confidence dynamically (use anomaly to reduce confidence)
+        adjusted_conf = recalc_confidence(combined_base, consistency_factor=1 - anomaly_factor, anomaly_factor=anomaly_factor)
 
         weight = norm_score * adjusted_conf
         normalized[source] = {
@@ -92,9 +115,34 @@ def normalize_osint_data(pipeline_json: dict) -> dict:
     count = 0
 
     for ioc in pipeline_json["osint_results"]:
-        # Treat each IOC as coming from a single “source block”
-        source_key = ioc.get("type", "default")
-        data = {source_key: {"score": ioc.get("score", 0.5), "confidence": ioc.get("confidence", 0.7)}}
+        # Support multi-source IOC objects produced by the OSINT collector.
+        # If `sources` is present, convert it into the mapping expected by
+        # `normalize_osint_results` (source_name -> {score, confidence}).
+        if "sources" in ioc and isinstance(ioc["sources"], list):
+            data = {}
+            for idx, s in enumerate(ioc["sources"]):
+                name = s.get("source") or f"src{idx}"
+                score = s.get("score", ioc.get("score", 0.5))
+                conf = s.get("confidence", ioc.get("confidence", 0.7))
+                try:
+                    score = float(score)
+                except Exception:
+                    score = 0.5
+                try:
+                    conf = float(conf)
+                except Exception:
+                    conf = 0.7
+                data[name] = {"score": score, "confidence": conf}
+        elif "source_data" in ioc and isinstance(ioc["source_data"], dict):
+            # Fallback: we have source_data keys but no per-source scores; use top-level score/conf
+            data = {}
+            for k in ioc["source_data"].keys():
+                data[k] = {"score": ioc.get("score", 0.5), "confidence": ioc.get("confidence", 0.7)}
+        else:
+            # Single-source / legacy format
+            source_key = ioc.get("type", "default")
+            data = {source_key: {"score": ioc.get("score", 0.5), "confidence": ioc.get("confidence", 0.7)}}
+
         norm = normalize_osint_results(data)
         normalized_results.append({
             "value": ioc.get("value"),

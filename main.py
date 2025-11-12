@@ -3,6 +3,8 @@ from modules.pipeline import run_pipeline
 
 
 if __name__ == "__main__":
-	input_iocs = ["example.com", "8.8.8.8", "malicious.org", "user@breach.com"]
+	# input_iocs = ["kkinstagram.com", "176.65.149.61", "fine.pcnqs.live"]
+	input_iocs = ["iiitkottayam.ac.in"]
+
 	result = run_pipeline(input_iocs)
 	print(json.dumps(result, indent=4))
