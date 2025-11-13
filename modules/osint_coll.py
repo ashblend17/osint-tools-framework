@@ -66,15 +66,18 @@ def fetch_abuseipdb(ip: str) -> Dict[str, Any] | None:
     return None
 
 
-def fetch_virustotal(ioc: str, ioc_type: str) -> Dict[str, Any] | None:
+def fetch_virustotal(ioc: str, ioc_type: str) -> dict | None:
     """Query VirusTotal v3 for domains or IPs when VIRUSTOTAL_API_KEY is set.
 
-    Returns a source dict matching other source entries: {source, data, score, confidence}
-    or None when not configured or on error.
+    Returns a simplified source dict: {source, data, score, confidence}
+    or None if not configured or on error.
     """
+    import os, requests
+
     key = os.getenv("VIRUSTOTAL_API_KEY")
     if not key:
         return None
+
     try:
         headers = {"x-apikey": key}
         if ioc_type in ("ipv4", "ip"):
@@ -83,31 +86,43 @@ def fetch_virustotal(ioc: str, ioc_type: str) -> Dict[str, Any] | None:
             url = f"https://www.virustotal.com/api/v3/domains/{ioc}"
         else:
             print("VT lookup unsupported IOC type")
-            # we only implement domain/ip lookups here for simplicity
             return None
 
         r = requests.get(url, headers=headers, timeout=8)
         if r.status_code != 200:
-            print("VT lookup failed err response")
+            print("VT lookup failed")
             return None
 
         data = r.json().get("data", {})
         attrs = data.get("attributes", {}) if isinstance(data, dict) else {}
         last_stats = attrs.get("last_analysis_stats", {}) if isinstance(attrs, dict) else {}
 
-        # Compute a simple score from VT analysis stats: malicious and suspicious raise score
+        # Compute a simple score from VT analysis stats
         malicious = int(last_stats.get("malicious", 0) or 0)
         suspicious = int(last_stats.get("suspicious", 0) or 0)
         harmless = int(last_stats.get("harmless", 0) or 0)
-        total = sum(v for v in [malicious, suspicious, harmless] if isinstance(v, int))
-        if total <= 0:
-            total = 1
-        raw = (malicious + 0.6 * suspicious) / total
-        score = round(min(1.0, max(0.0, raw)), 3)
+        total = sum(v for v in [malicious, suspicious, harmless] if isinstance(v, int)) or 1
+
+        raw_score = (malicious*2 + 0.9 * suspicious) / total
+        score = round(min(1.0, max(0.0, raw_score)), 3)
         confidence = 0.9
 
-        return {"source": "virustotal", "data": data, "score": score, "confidence": confidence}
-    except Exception:
+        # Keep only essential data, remove engine-level results
+        simplified_data = {
+            "last_analysis_stats": last_stats,
+            "reputation": attrs.get("reputation"),
+            "last_analysis_date": attrs.get("last_analysis_date")
+        }
+
+        return {
+            "source": "virustotal",
+            "data": simplified_data,
+            "score": score,
+            "confidence": confidence
+        }
+
+    except Exception as e:
+        print(f"VT lookup error: {e}")
         return None
 
 
