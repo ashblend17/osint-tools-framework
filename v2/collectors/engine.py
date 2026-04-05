@@ -35,25 +35,41 @@ def _local_fallback(value: str, ioc_type: IOCType) -> SourceObservation:
 
 
 def _build_jobs(value: str, ioc_type: IOCType, settings: Settings) -> List[Callable[[], SourceObservation | None]]:
+    timeout = settings.request_timeout_seconds
+
+    registry: Dict[str, Callable[[], SourceObservation | None]] = {}
     if ioc_type == "ipv4":
-        return [
-            lambda: collect_ipinfo(value, settings.request_timeout_seconds),
-            lambda: collect_abuseipdb(value, settings.request_timeout_seconds),
-            lambda: collect_virustotal(value, "ipv4", settings.request_timeout_seconds),
-        ]
-    if ioc_type == "domain":
-        return [
-            lambda: collect_whois(value),
-            lambda: collect_crtsh(value, settings.request_timeout_seconds),
-            lambda: collect_virustotal(value, "domain", settings.request_timeout_seconds),
-        ]
-    if ioc_type == "url":
-        return [lambda: collect_urlscan(value, settings.request_timeout_seconds)]
-    if ioc_type == "email":
-        return [lambda: collect_emailrep(value, settings.request_timeout_seconds)]
-    if ioc_type == "hash":
-        return []
-    return []
+        registry = {
+            "ipinfo": lambda: collect_ipinfo(value, timeout),
+            "abuseipdb": lambda: collect_abuseipdb(value, timeout),
+            "virustotal": lambda: collect_virustotal(value, "ipv4", timeout),
+        }
+    elif ioc_type == "domain":
+        registry = {
+            "whois": lambda: collect_whois(value),
+            "crtsh": lambda: collect_crtsh(value, timeout),
+            "virustotal": lambda: collect_virustotal(value, "domain", timeout),
+        }
+    elif ioc_type == "url":
+        registry = {
+            "urlscan": lambda: collect_urlscan(value, timeout),
+        }
+    elif ioc_type == "email":
+        registry = {
+            "emailrep": lambda: collect_emailrep(value, timeout),
+        }
+    elif ioc_type == "hash":
+        registry = {
+            "virustotal": lambda: collect_virustotal(value, "hash", timeout),
+        }
+
+    configured_tools = settings.ioc_tool_map.get(ioc_type, tuple())
+    jobs: List[Callable[[], SourceObservation | None]] = []
+    for tool_name in configured_tools:
+        job = registry.get(tool_name)
+        if job is not None:
+            jobs.append(job)
+    return jobs
 
 
 def collect_ioc_observations(

@@ -16,6 +16,8 @@ def collect_virustotal(value: str, ioc_type: IOCType, timeout: int) -> SourceObs
         path = f"ip_addresses/{value}"
     elif ioc_type == "domain":
         path = f"domains/{value}"
+    elif ioc_type == "hash":
+        path = f"files/{value}"
     else:
         return None
 

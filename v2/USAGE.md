@@ -24,6 +24,18 @@ export VIRUSTOTAL_API_KEY="your_key_here"
 export ABUSEIPDB_API_KEY="your_key_here"
 ```
 
+Configure which IOC type uses which tool (optional):
+
+```bash
+export V2_IOC_TOOL_MAP='{"ipv4":["ipinfo","virustotal"],"domain":["whois","crtsh","virustotal"],"url":["urlscan"],"email":["emailrep"],"hash":[]}'
+```
+
+Example: disable VirusTotal for domain only
+
+```bash
+export V2_IOC_TOOL_MAP='{"domain":["whois","crtsh"]}'
+```
+
 If you use `.env`, restart `app.py` after changing keys.
 
 Open dashboard in browser:
@@ -234,4 +246,5 @@ Use these fields from lookup response:
 - Use `"offline": true` only for local simulation/testing.
 - Online collection is default when `offline` is omitted.
 - For domain lookups, online source breakdown should typically include `whois`, `crtsh`, and (if key works) `virustotal`.
+- Tool selection per IOC type is controlled by `V2_IOC_TOOL_MAP`.
 - If `jq` is not installed, remove `| jq` from commands.
