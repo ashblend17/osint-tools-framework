@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSINT Threat Dashboard</title>
+    <link rel="stylesheet" href="/static/dashboard.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="topbar">
+        <div>
+          <h1>OSINT Threat Dashboard</h1>
+          <p class="muted">v2 lightweight operations view</p>
+        </div>
+        <div class="actions">
+          <label>
+            Runs limit
+            <select id="runsLimit">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button id="refreshBtn" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <section class="grid kpi-grid" id="kpis">
+        <article class="card">
+          <h2>Total Runs</h2>
+          <p id="metricTotalRuns" class="metric">-</p>
+        </article>
+        <article class="card">
+          <h2>Avg Overall Risk</h2>
+          <p id="metricAvgRisk" class="metric">-</p>
+        </article>
+        <article class="card">
+          <h2>High Risk IoCs</h2>
+          <p id="metricHighRisk" class="metric">-</p>
+        </article>
+        <article class="card">
+          <h2>Tracked Sources</h2>
+          <p id="metricSources" class="metric">-</p>
+        </article>
+      </section>
+
+      <section class="grid two-col">
+        <article class="card">
+          <h2>Recent Runs</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Input</th>
+                  <th>Overall Risk</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="recentRunsBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Run Detail</h2>
+          <p class="muted" id="runDetailTitle">Select a run from the table.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Value</th>
+                  <th>Risk</th>
+                  <th>Severity</th>
+                </tr>
+              </thead>
+              <tbody id="runDetailBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid two-col">
+        <article class="card">
+          <h2>Lookup IoC</h2>
+          <form id="lookupForm" class="stack">
+            <label>
+              Type
+              <select id="lookupType" required>
+                <option value="domain">domain</option>
+                <option value="email">email</option>
+                <option value="url">url</option>
+                <option value="hash">hash</option>
+              </select>
+            </label>
+
+            <label>
+              Value
+              <input id="lookupValue" type="text" required placeholder="example.com" />
+            </label>
+
+            <label class="inline">
+              <input id="lookupOffline" type="checkbox" checked />
+              Offline mode
+            </label>
+
+            <button type="submit">Lookup</button>
+          </form>
+
+          <pre id="lookupResult" class="output">Run a lookup to view response.</pre>
+        </article>
+
+        <article class="card">
+          <h2>Source Confidence</h2>
+          <div id="sourceBars" class="bars"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Confidence</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="sourceConfidenceBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <p id="statusLine" class="muted status">Ready</p>
+    </main>
+
+    <script src="/static/dashboard.js" defer></script>
+  </body>
+</html>

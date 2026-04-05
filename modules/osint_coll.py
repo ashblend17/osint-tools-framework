@@ -314,6 +314,7 @@ def fetch_domain_info(domain: str) -> Dict[str, Any]:
             sources.append(vt)
             source_data["virustotal"] = vt.get("data")
     except Exception:
+        print("VT domain lookup failed")
         pass
 
     # DNS A lookup via Google DNS-over-HTTPS
