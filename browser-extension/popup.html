@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    /* Dark Theme Variables matching your dashboard */
+    :root {
+      --bg: #0b1020;
+      --panel: #141a2d;
+      --panel-2: #1a223a;
+      --text: #f5f7ff;
+      --muted: #aeb6cf;
+      --border: #2a3558;
+      --low: #34d399;
+      --medium: #fbbf24;
+      --high: #f87171;
+    }
+
+    body { 
+      font-family: sans-serif; 
+      width: 320px; 
+      padding: 15px; 
+      margin: 0; 
+      background-color: var(--bg);
+      color: var(--text);
+    }
+    
+    h3 { 
+      margin-top: 0; 
+      font-size: 16px; 
+      border-bottom: 1px solid var(--border); 
+      padding-bottom: 8px;
+    }
+    
+    #status { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+    
+    #result-box { 
+      display: none; 
+      padding: 15px; 
+      border-radius: 6px; 
+      text-align: center; 
+      margin-bottom: 10px;
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    }
+
+    /* Severity Colors (adjusted for dark mode) */
+    .high { color: var(--high); border: 1px solid color-mix(in srgb, var(--high) 55%, transparent); }
+    .medium { color: var(--medium); border: 1px solid color-mix(in srgb, var(--medium) 55%, transparent); }
+    .low { color: var(--low); border: 1px solid color-mix(in srgb, var(--low) 55%, transparent); }
+    .unknown { color: var(--muted); border: 1px solid var(--border); }
+    
+    .score-large { font-size: 28px; font-weight: bold; margin: 8px 0; }
+    .domain-title { font-weight: bold; word-break: break-all; color: var(--text); }
+    
+    #details-section { 
+      display: none; 
+      font-size: 12px; 
+      background: var(--panel); 
+      padding: 10px; 
+      border-radius: 4px; 
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    
+    #details-section p { margin: 4px 0; color: var(--text); }
+    #explanation-list { margin: 5px 0 0 0; padding-left: 20px; text-align: left;}
+    #explanation-list li { margin-bottom: 6px; }
+    
+    .status-malicious { color: var(--high); font-weight: bold; }
+    .status-benign { color: var(--low); font-weight: bold; }
+
+    /* New style for formatting JSON objects */
+    pre.json-format {
+        background-color: #090e1c;
+        padding: 5px;
+        border-radius: 3px;
+        border: 1px solid var(--border);
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        font-family: monospace;
+        font-size: 11px;
+        margin-top: 2px;
+        color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <h3>v2 Domain Analysis</h3>
+  <div id="status">Extracting domain...</div>
+  
+  <div id="result-box">
+    <div class="domain-title" id="domain-name"></div>
+    <div class="score-large" id="risk-score"></div>
+    <div id="severity-label"></div>
+  </div>
+
+  <div id="details-section">
+    <p><strong>Status:</strong> <span id="malicious-status"></span></p>
+    <p><strong>Run ID:</strong> <span id="run-id"></span></p>
+    <p><strong>Explanation:</strong></p>
+    <ul id="explanation-list"></ul>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
