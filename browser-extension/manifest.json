@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "OSINT v2 Risk Scorer",
+  "version": "1.0",
+  "description": "Checks the current domain against the local v2 OSINT pipeline.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "permissions": [
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "http://localhost:5000/*"
+  ]
+}
